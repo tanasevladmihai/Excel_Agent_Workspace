@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 
 from .catalog import connect, find_output, list_outputs, register_output
 from .config import Workspace
-from .ingest import sha256_file
+from .ingest import _store_profiles, sha256_file
 from .inspect import profile_path
 from .models import OutputRecord, SpreadsheetError
 from .tables import validate_table
@@ -89,7 +89,7 @@ def _publish(
         "validation": validation,
         "sidecar_path": str(sidecar),
     }
-    sidecar_stage = sidecar.with_suffix(sidecar.suffix + ".tmp")
+    sidecar_stage = sidecar.with_name(f".{sidecar.name}.{uuid.uuid4().hex}.tmp")
     sidecar_stage.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2, default=str), encoding="utf-8"
     )
@@ -238,7 +238,7 @@ def verify_catalog(*, ws: Workspace | None = None) -> dict[str, Any]:
         for path in ws.folder("outputs").glob("*.*")
         if path.suffix in (".csv", ".xlsx") and path.resolve() not in registered
     ]
-    with connect(ws) as db:
+    with connect(ws, write=False) as db:
         sources = [
             {
                 "id": row["id"],
@@ -267,9 +267,13 @@ def recover_catalog(*, ws: Workspace | None = None) -> dict[str, int]:
             if not path.is_file() or sha256_file(path) != manifest["sha256"]:
                 continue
             profiles = profile_path(
-                path, ws=ws, encoding=manifest["encoding"], delimiter=manifest["delimiter"]
+                path,
+                ws=ws,
+                encoding=manifest["encoding"],
+                delimiter=manifest["delimiter"],
+                deep=True,
             )
-            with connect(ws) as db:
+            with connect(ws, write=True) as db:
                 db.execute(
                     "INSERT OR IGNORE INTO sources VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     tuple(
@@ -291,17 +295,12 @@ def recover_catalog(*, ws: Workspace | None = None) -> dict[str, int]:
                     "INSERT OR IGNORE INTO origins VALUES (?, ?, ?)",
                     (manifest["id"], manifest["original_path"], manifest["imported_at"]),
                 )
-                for profile in profiles:
-                    db.execute(
-                        "INSERT OR IGNORE INTO sheets VALUES (?, ?, ?, ?, ?)",
-                        (
-                            manifest["id"],
-                            profile.sheet,
-                            json.dumps(profile.columns, ensure_ascii=False),
-                            profile.row_count,
-                            json.dumps(profile.warnings, ensure_ascii=False),
-                        ),
-                    )
+                _store_profiles(
+                    db,
+                    source_id=manifest["id"],
+                    file_name=manifest["original_name"],
+                    profiles=profiles,
+                )
             sources += 1
         except (KeyError, ValueError, OSError, SpreadsheetError):
             continue

@@ -9,11 +9,33 @@ from typing import Any
 
 import pandas as pd
 from openpyxl import load_workbook
+from python_calamine import CalamineWorkbook
 
 from .catalog import find_source
 from .config import Workspace
 from .inspect import csv_settings
 from .models import SpreadsheetError
+
+
+def _xlsx_headers_calamine(path: Path, sheet: str | None) -> list[Any]:
+    workbook = CalamineWorkbook.from_path(str(path))
+    try:
+        target = sheet if sheet is not None else workbook.sheet_names[0]
+        rows = workbook.get_sheet_by_name(target).to_python(skip_empty_area=False, nrows=1)
+        if not rows:
+            return []
+        return [None if v == "" else v for v in rows[0]]
+    finally:
+        workbook.close()
+
+
+def _xlsx_headers_openpyxl(path: Path, sheet: str | None) -> list[Any]:
+    book = load_workbook(path, read_only=True)
+    try:
+        tab = book[sheet] if sheet is not None else book.worksheets[0]
+        return [cell.value for cell in next(tab.iter_rows(max_row=1), ())]
+    finally:
+        book.close()
 
 
 def read_table(
@@ -24,6 +46,7 @@ def read_table(
     text_columns: list[str] | None = None,
     encoding: str | None = None,
     delimiter: str | None = None,
+    engine: str = "auto",
 ) -> pd.DataFrame:
     ws = ws or Workspace.at()
     record = find_source(ws, str(source))
@@ -44,22 +67,40 @@ def read_table(
                 raise SpreadsheetError("Duplicate column names; resolve them before transformation")
             frame = pd.read_csv(path, encoding=enc, sep=sep, dtype=dtype or None)
         elif path.suffix.lower() == ".xlsx":
-            book = load_workbook(path, read_only=True)
-            try:
-                tab = book[sheet] if sheet is not None else book.worksheets[0]
-                headers = [cell.value for cell in next(tab.iter_rows(max_row=1), ())]
+            if engine not in ("auto", "calamine", "openpyxl"):
+                raise SpreadsheetError(f"Unsupported Excel engine: {engine}")
+            use_calamine = engine in ("auto", "calamine")
+            if use_calamine:
+                try:
+                    headers = _xlsx_headers_calamine(path, sheet)
+                    if len(headers) != len(set(headers)):
+                        raise SpreadsheetError(
+                            "Duplicate column names; resolve them before transformation"
+                        )
+                    frame = pd.read_excel(
+                        path,
+                        sheet_name=sheet if sheet is not None else 0,
+                        dtype=dtype or None,
+                        engine="calamine",
+                    )
+                except SpreadsheetError:
+                    raise
+                except Exception:
+                    if engine == "calamine":
+                        raise
+                    use_calamine = False
+            if not use_calamine:
+                headers = _xlsx_headers_openpyxl(path, sheet)
                 if len(headers) != len(set(headers)):
                     raise SpreadsheetError(
                         "Duplicate column names; resolve them before transformation"
                     )
-            finally:
-                book.close()
-            frame = pd.read_excel(
-                path,
-                sheet_name=sheet if sheet is not None else 0,
-                dtype=dtype or None,
-                engine="openpyxl",
-            )
+                frame = pd.read_excel(
+                    path,
+                    sheet_name=sheet if sheet is not None else 0,
+                    dtype=dtype or None,
+                    engine="openpyxl",
+                )
         else:
             raise SpreadsheetError(f"Unsupported table format: {path.suffix}")
     except SpreadsheetError:

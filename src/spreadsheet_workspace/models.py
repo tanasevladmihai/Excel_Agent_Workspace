@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +40,20 @@ class OutputRecord:
 
 
 @dataclass(frozen=True)
+class ColumnProfile:
+    name: str
+    inferred_type: str
+    non_null_count: int
+    null_count: int
+    distinct_count: int
+    is_unique: bool
+    has_leading_zeros: bool
+    sample_values: list[str]
+    min_value: str | None = None
+    max_value: str | None = None
+
+
+@dataclass(frozen=True)
 class TableProfile:
     source: str
     sheet: str
@@ -47,3 +61,4 @@ class TableProfile:
     row_count: int
     preview: list[list[Any]]
     warnings: list[str]
+    column_profiles: list[ColumnProfile] = field(default_factory=list)

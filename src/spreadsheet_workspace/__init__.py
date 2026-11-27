@@ -1,8 +1,9 @@
 """Local Excel and CSV tools for coding agents."""
 
 from .config import Workspace
-from .ingest import import_file
+from .ingest import import_file, import_files
 from .inspect import profile_path
+from .models import ColumnProfile
 from .publish import recover_catalog, verify_catalog, verify_output, write_table
 from .tables import (
     aggregate,
@@ -18,6 +19,7 @@ from .tables import (
 from .workbooks import edit_workbook
 
 __all__ = [
+    "ColumnProfile",
     "Workspace",
     "aggregate",
     "append_tables",
@@ -25,6 +27,7 @@ __all__ = [
     "derive_column",
     "edit_workbook",
     "import_file",
+    "import_files",
     "join_tables",
     "profile_path",
     "read_table",
