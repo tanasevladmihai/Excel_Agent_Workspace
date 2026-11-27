@@ -1,5 +1,7 @@
 # Spațiu de lucru pentru Excel și CSV
 
+> This tool was made for a friend who works in accounting. It is specifically tailored for his needs.
+
 Acest proiect ajută un agent de programare (sau un pipeline multi-agent în **Antigravity** / **ChatGPT Codex App**) să organizeze, centralizeze și prelucreze local fișiere Excel și CSV rapid și cu verificare independentă. Scrieți cererea în română — de exemplu: „Centralizează datele din cele două fișiere Excel, păstrează doar contractele active și structurează-le într-un raport nou cu antet verde și foaie de sumar.”
 
 ## Pornire
