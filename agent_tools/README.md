@@ -8,4 +8,7 @@ Task-specific scripts that are not reusable belong in the ignored `work/` folder
 
 ## Tool index
 
-No agent-created tools yet.
+- `agent_tools/batch_intake.py` — Import și profilare profundă paralelă pentru mai multe fișiere CSV/XLSX, cu export de profiluri JSON în `work/<run_id>/profiles/`.
+  - Comandă: `uv run python agent_tools/batch_intake.py data/inbox/a.xlsx data/inbox/b.xlsx --run-dir work/<run_id> --json`
+- `agent_tools/verify_report.py` — Auditor independent read-only pentru verificarea rapoartelor publicate față de `plan.json` (hash, sidecar, rânduri, coloane obligatorii, chei unice, totaluri, protecție anti-formula-injection).
+  - Comandă: `uv run python agent_tools/verify_report.py <output_id_sau_cale> --plan work/<run_id>/plan.json --write-report work/<run_id>/verification.json --json`

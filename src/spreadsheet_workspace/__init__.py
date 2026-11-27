@@ -5,6 +5,7 @@ from .ingest import import_file, import_files
 from .inspect import profile_path
 from .models import ColumnProfile
 from .publish import recover_catalog, verify_catalog, verify_output, write_table
+from .reports import write_report
 from .search import (
     SearchHit,
     batch_intake,
@@ -49,5 +50,6 @@ __all__ = [
     "validate_table",
     "verify_catalog",
     "verify_output",
+    "write_report",
     "write_table",
 ]
