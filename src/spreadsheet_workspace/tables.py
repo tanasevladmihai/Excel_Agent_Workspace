@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Callable, Mapping
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -207,3 +208,85 @@ def validate_table(
         if duplicates:
             raise SpreadsheetError(f"Duplicate keys: {duplicates}")
     return {"row_count": len(frame), "columns": list(frame.columns), "status": "passed"}
+
+
+def _json_cell(value: Any) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return None if pd.isna(value) else value
+    if isinstance(value, pd.Timestamp):
+        return None if pd.isna(value) else value.isoformat()
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    if pd.isna(value):
+        return None
+    if hasattr(value, "item"):
+        return value.item()
+    return value
+
+
+def query_table(
+    source: str | Path,
+    *,
+    ws: Workspace | None = None,
+    sheet: str | None = None,
+    columns: list[str] | None = None,
+    filters: list[dict[str, Any]] | None = None,
+    text_columns: list[str] | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, Any]:
+    """Query a cataloged or workspace table with filters, projection, and bounded row slices.
+
+    Args:
+        source: Catalog source ID or spreadsheet path.
+        ws: Workspace instance (defaults to repository workspace).
+        sheet: Optional worksheet name for ``.xlsx`` files.
+        columns: Optional subset of columns to project.
+        filters: Optional list of filter dicts (``column``, ``operator``, ``value``).
+        text_columns: Columns to read explicitly as strings to preserve leading zeroes.
+        limit: Maximum rows to return (capped by ``limits.max_query_rows``).
+        offset: Number of matching rows to skip before slicing.
+
+    Returns:
+        JSON-serializable dictionary with ``columns``, ``rows``, counts, and ``truncated`` flag.
+    """
+    if limit < 1:
+        raise SpreadsheetError("limit must be >= 1")
+    if offset < 0:
+        raise SpreadsheetError("offset must be >= 0")
+
+    ws = ws or Workspace.at()
+    effective_limit = min(limit, ws.limit("max_query_rows", 100))
+    frame = read_table(source, ws=ws, sheet=sheet, text_columns=text_columns)
+
+    for flt in filters or []:
+        if "column" not in flt or "operator" not in flt or "value" not in flt:
+            raise SpreadsheetError("Each filter requires column, operator, and value")
+        frame = select_rows(frame, str(flt["column"]), str(flt["operator"]), flt["value"])
+
+    if columns is not None:
+        missing = [col for col in columns if col not in frame.columns]
+        if missing:
+            raise SpreadsheetError(f"Missing columns: {missing}")
+        frame = frame[columns]
+
+    total_matching = int(len(frame))
+    sliced = frame.iloc[offset : offset + effective_limit]
+    col_names = [str(col) for col in sliced.columns]
+    rows = [
+        {col_names[idx]: _json_cell(val) for idx, val in enumerate(row)}
+        for row in sliced.itertuples(index=False, name=None)
+    ]
+    return {
+        "columns": col_names,
+        "rows": rows,
+        "total_matching": total_matching,
+        "returned_rows": len(rows),
+        "offset": offset,
+        "limit": effective_limit,
+        "truncated": (offset + len(rows)) < total_matching,
+    }

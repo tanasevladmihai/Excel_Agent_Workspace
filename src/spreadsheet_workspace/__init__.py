@@ -1,5 +1,6 @@
 """Local Excel and CSV tools for coding agents."""
 
+from .audit import audit_output
 from .config import Workspace
 from .ingest import import_file, import_files
 from .inspect import profile_path
@@ -13,12 +14,14 @@ from .search import (
     init_run_workspace,
     search_catalog,
 )
+from .security import resolve_input_path, resolve_output_path, resolve_work_path
 from .tables import (
     aggregate,
     append_tables,
     deduplicate,
     derive_column,
     join_tables,
+    query_table,
     read_table,
     rename_columns,
     select_rows,
@@ -32,6 +35,7 @@ __all__ = [
     "Workspace",
     "aggregate",
     "append_tables",
+    "audit_output",
     "batch_intake",
     "deduplicate",
     "derive_column",
@@ -42,9 +46,13 @@ __all__ = [
     "init_run_workspace",
     "join_tables",
     "profile_path",
+    "query_table",
     "read_table",
     "recover_catalog",
     "rename_columns",
+    "resolve_input_path",
+    "resolve_output_path",
+    "resolve_work_path",
     "search_catalog",
     "select_rows",
     "validate_table",

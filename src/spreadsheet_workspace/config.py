@@ -5,6 +5,7 @@ from __future__ import annotations
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -26,13 +27,20 @@ class Workspace:
     def folder(self, name: str) -> Path:
         return self.data / name
 
-    def limit(self, key: str, default: int) -> int:
+    def _read_config(self) -> dict[str, Any]:
         path = self.root / "config" / "workspace.toml"
         if not path.exists():
-            return default
+            return {}
         with path.open("rb") as stream:
-            value = tomllib.load(stream).get("limits", {}).get(key, default)
+            return tomllib.load(stream)
+
+    def limit(self, key: str, default: int) -> int:
+        value = self._read_config().get("limits", {}).get(key, default)
         return int(value)
+
+    def security_setting(self, key: str, default: Any) -> Any:
+        """Return a security setting from config/workspace.toml or a default."""
+        return self._read_config().get("security", {}).get(key, default)
 
     def ensure_dirs(self) -> None:
         for name in ("inbox", "sources", "outputs", "backups", "tmp"):

@@ -1,3 +1,8 @@
 [limits]
 max_input_mb = 200
 preview_rows = 10
+max_query_rows = 100
+
+[security]
+allow_external_reads = false
+allowed_read_dirs = []
