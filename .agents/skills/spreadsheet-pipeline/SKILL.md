@@ -22,6 +22,8 @@ Choose the lightest path that guarantees accuracy:
 ## 2. Pipeline Stages & Roles
 
 ### Stage 0 — Run Isolation & Level-1 Parallel Python Intake (Coordinator)
+When the `spreadsheet-workspace` MCP server (`sheets-mcp`) is connected, prefer calling its `init_run_workspace`, `batch_intake`, `search_catalog`, `query_table`, and `verify_report` MCP tools directly (falling back seamlessly to the CLI commands below when MCP is not attached).
+
 Run both steps first so every file is imported, deep-profiled (`calamine`), and indexed in SQLite FTS5 in **one single turn**:
 
 ```powershell

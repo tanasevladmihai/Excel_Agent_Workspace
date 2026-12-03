@@ -56,6 +56,10 @@ Rezultatele validate se află în `data/outputs/`, fiecare cu un fișier JSON ca
 - **Report Builder multi-sheet (`write_report`)**: generează rapoarte `.xlsx` multi-sheet cu formatare executivă implicită (antete stilizate, freeze panes, AutoFilter, autofit coloane, formate numerice/dată, foaie opțională `Audit`), dar permite utilizatorului să dicteze orice formatare personalizată prin `style` / `sheet_styles` (culori, fonturi, titluri, rând de totaluri, reguli de evidențiere pe condiții).
 - **Rutare adaptivă**: sarcinile simple rulează pe *Fast-Path* (1 agent), iar sarcinile multi-fișier sau complexe folosesc pipeline-ul în 4 roluri (*Coordinator* → *Data Scouts* în paralel → *Builder* → *Independent Verifier* read-only) cu *Ambiguity Gate* (pauză unică în română doar la ambiguități reale).
 
+## Server MCP (`sheets-mcp`)
+
+Workspace-ul include un server MCP local pe `stdio` (`uv run sheets-mcp`) compatibil cu **Antigravity** și **ChatGPT Codex App**, care expune uneltele de ingestie paralelă, căutare hibridă FTS5, interogare paginată (`query_table`), editare sigură și audit independent. Vezi ghidul de configurare în [`docs/mcp_setup.md`](docs/mcp_setup.md).
+
 ## Limite cunoscute
 
 - Citirea și scrierea vizează CSV și XLSX obișnuite. Fișierele XLSM, XLS, XLSB și cele criptate necesită alt flux.

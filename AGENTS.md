@@ -5,7 +5,7 @@ This repository is a local, `uv`-managed Python workspace for organizing and wor
 ## At the start of each task
 
 1. This file is the standing instruction source. Read `README.md` for current commands, then inspect only the relevant files and code. `IMPLEMENTATION_PLAN.md` is a private development artifact: do not read, cite, or depend on it.
-2. Identify the exact input file(s), worksheet(s), intended result, and output location from the request and workspace catalog. Start with parallel batch intake (`uv run sheets batch-intake ... --json` or `agent_tools/batch_intake.py`) and local hybrid search (`uv run sheets search ... --json`) before writing ad-hoc inspection scripts.
+2. Identify the exact input file(s), worksheet(s), intended result, and output location from the request and workspace catalog. When the `spreadsheet-workspace` MCP server (`sheets-mcp`) is connected, prefer its MCP tools (`init_run_workspace`, `batch_intake`, `search_catalog`, `query_table`, `verify_report`) over spawning repeated CLI processes; otherwise fall back to `uv run sheets batch-intake ... --json` / `agent_tools/batch_intake.py` and `uv run sheets search ... --json` before writing ad-hoc inspection scripts.
 3. State briefly in Romanian what you will do. Use Romanian for progress, questions, and the final explanation. Keep original filenames, column names, formulas, and code identifiers as written unless the user asks to change them.
 4. Use the existing package and CLI first. During normal spreadsheet tasks, treat existing Python tools as read-only. If a capability is missing, create a new tool in `agent_tools/`. Put one-off orchestration scripts in `work/<run_id>/scripts/` and have them call the package or new tool.
 
@@ -44,7 +44,7 @@ Follow `.agents/skills/spreadsheet-pipeline/SKILL.md` for task routing and role 
 | `data/catalog.sqlite3` | WAL-mode SQLite catalog + FTS5 search index; use the package or CLI instead of editing SQLite directly. |
 | `config/workspace.toml` | Non-secret size and preview limits. |
 
-The core package exposes `import_file`, `import_files`, `batch_intake`, `get_source_summary`, `search_catalog`, `init_run_workspace`, `profile_path`, `read_table`, table transformation functions, `write_table`, `write_report`, `edit_workbook`, `verify_output`, and catalog verification/recovery. The `sheets` CLI provides `init`, `import`, `batch-intake`, `list`, `inspect`, `search`, `run-init`, `outputs`, `verify`, and `recover`.
+The core package exposes `import_file`, `import_files`, `batch_intake`, `get_source_summary`, `search_catalog`, `init_run_workspace`, `profile_path`, `read_table`, `query_table`, table transformation functions, `write_table`, `write_report`, `edit_workbook`, `audit_output`, `verify_output`, security path resolvers, and catalog verification/recovery. The `sheets` CLI provides `init`, `import`, `batch-intake`, `list`, `inspect`, `search`, `run-init`, `outputs`, `verify`, and `recover`, and `sheets-mcp` runs the local `stdio` MCP server (`docs/mcp_setup.md`).
 
 ### Creating a new tool
 
